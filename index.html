@@ -384,6 +384,30 @@
       let currentIndex = -1;
 
       // Helpers
+      async function getVideoDuration(file) {
+        return new Promise((resolve, reject) => {
+          const video = document.createElement("video");
+          video.preload = "metadata";
+
+          video.onloadedmetadata = () => {
+            URL.revokeObjectURL(video.src);
+            resolve(video.duration);
+          };
+
+          video.onerror = () => {
+            reject("Gagal membaca durasi video");
+          };
+
+          video.src = URL.createObjectURL(file);
+        });
+      }
+
+      function formatDuration(sec) {
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${m}:${s.toString().padStart(2, "0")}`;
+      }
+
       function formatTime(sec) {
         if (isNaN(sec) || sec === Infinity) return "00:00";
         const s = Math.floor(sec % 60)
@@ -484,24 +508,28 @@
             f.name.match(/\.(mp4|webm|ogg|mkv)$/i)
         );
 
-        const BATCH_SIZE = 5; // aman untuk UI
+        const BATCH_SIZE = 5;
 
         for (let i = 0; i < arr.length; i += BATCH_SIZE) {
           const batch = arr.slice(i, i + BATCH_SIZE);
 
-          batch.forEach((f) => {
-            const obj = {
-              file: f,
-              // duration: f.duration,
-              name: f.name,
-              url: URL.createObjectURL(f),
-            };
-            playlist.push(obj);
-          });
+          const results = await Promise.all(
+            batch.map(async (f) => {
+              const duration = await getVideoDuration(f);
+
+              return {
+                file: f,
+                name: f.name,
+                url: URL.createObjectURL(f),
+                duration: duration, // ✅ sekarang ada durasi
+              };
+            })
+          );
+
+          playlist.push(...results);
 
           renderPlaylist();
 
-          // ⬅️ beri waktu browser repaint UI
           await new Promise((r) => setTimeout(r, 0));
         }
 
