@@ -338,12 +338,16 @@
 
       <div class="footer">
         <div>Built with HTML/CSS/JS • No server</div>
-        <div id="version" class="small">v1.0</div>
+        <div style="text-align: right">
+          <div id="version" class="small">v1.0</div>
+          <div id="TimeInfo" class="small">-</div>
+        </div>
       </div>
     </div>
     <script>
       // Basic elements
       const video = document.getElementById("video");
+      const timeInfo = document.getElementById("TimeInfo");
       const playPause = document.getElementById("playPause");
       const seekBar = document.getElementById("seekBar");
       const seekFill = document.getElementById("seekFill");
@@ -561,18 +565,27 @@
 
       // Playlist render & interactions
       function renderPlaylist() {
+        let classTime = 0;
         playlistEl.innerHTML = "";
         playlist.forEach((t, i) => {
           const el = document.createElement("div");
           el.className = "track" + (i === currentIndex ? " active" : "");
           el.innerHTML = `<div style="display:flex;flex-direction:column"><div class='meta'>${
             t.name
-          }</div><div class='small'>${
-            t.file.size
-              ? Math.round((t.file.size / 1024 / 1024) * 10) / 10 + " MB"
-              : ""
           }</div>
-          </div><div style='display:flex;gap:8px;align-items:center'><button data-i="${i}" class='btn playbtn'>▶</button><button data-i="${i}" class='btn remove'>✖</button></div>`;
+            <div style="display:flex;flex-direction:row;justify-content:space-between;margin-top:5px;">
+              <div class='small'>${
+                t.file.size
+                  ? Math.round((t.file.size / 1024 / 1024) * 10) / 10 + " MB"
+                  : "-"
+              }</div>
+                <div class='small'>${
+                  playlist[i].duration
+                    ? formatDuration(playlist[i].duration)
+                    : "-"
+                }</div>
+                  </div>
+                  </div><div style='display:flex;gap:8px;align-items:center'><button data-i="${i}" class='btn playbtn'>▶</button><button data-i="${i}" class='btn remove'>✖</button></div>`;
           el.querySelector(".playbtn").addEventListener("click", () =>
             loadIndex(i)
           );
@@ -581,9 +594,12 @@
           });
           el.addEventListener("dblclick", () => loadIndex(i));
           playlistEl.appendChild(el);
+          classTime += playlist[i].duration;
         });
 
         showVideoControls();
+
+        timeInfo.textContent = "Total Waktu : " + formatDuration(classTime);
       }
 
       function loadIndex(i) {
@@ -804,8 +820,10 @@
 
         // Alert saat reload halaman
         window.addEventListener("beforeunload", (event) => {
-          event.preventDefault();
-          event.returnValue = "Semua video tidak akan di simpan ke memori ?";
+          if (video.src) {
+            event.preventDefault();
+            event.returnValue = "Semua video tidak akan di simpan ke memori ?";
+          }
         });
       });
 
