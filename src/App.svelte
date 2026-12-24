@@ -1,5 +1,21 @@
 <script>
   import { onMount, tick } from 'svelte';
+  import CaretDownIcon from 'phosphor-svelte/lib/CaretDownIcon';
+  import CircleNotchIcon from 'phosphor-svelte/lib/CircleNotchIcon';
+  import CornersOutIcon from 'phosphor-svelte/lib/CornersOutIcon';
+  import FilmStripIcon from 'phosphor-svelte/lib/FilmStripIcon';
+  import FolderOpenIcon from 'phosphor-svelte/lib/FolderOpenIcon';
+  import InfoIcon from 'phosphor-svelte/lib/InfoIcon';
+  import ListBulletsIcon from 'phosphor-svelte/lib/ListBulletsIcon';
+  import PauseIcon from 'phosphor-svelte/lib/PauseIcon';
+  import PlayIcon from 'phosphor-svelte/lib/PlayIcon';
+  import RepeatIcon from 'phosphor-svelte/lib/RepeatIcon';
+  import SpeakerHighIcon from 'phosphor-svelte/lib/SpeakerHighIcon';
+  import SpeakerLowIcon from 'phosphor-svelte/lib/SpeakerLowIcon';
+  import SpeakerXIcon from 'phosphor-svelte/lib/SpeakerXIcon';
+  import TrashIcon from 'phosphor-svelte/lib/TrashIcon';
+  import UploadSimpleIcon from 'phosphor-svelte/lib/UploadSimpleIcon';
+  import XIcon from 'phosphor-svelte/lib/XIcon';
   import {
     formatDuration,
     formatSize,
@@ -25,7 +41,6 @@
 
   let videoEl = $state(null);
   let filePickerEl = $state(null);
-  let playPauseEl = $state(null);
 
   let playlist = $state([]);
   let currentIndex = $state(-1);
@@ -80,13 +95,9 @@
 
   const seekValue = $derived(Math.round(seekPercent * 10));
 
-  const muteIcon = $derived(
-    volume === 0 ? '🔈' : isMuted ? '🔇' : '🔊'
-  );
+  const volumePercent = $derived(Math.round(volume * 100));
 
   onMount(() => {
-    playPauseEl?.focus();
-
     const backupTimer = setInterval(() => {
       if (videoEl && !videoEl.paused) persistResume();
     }, 5000);
@@ -353,7 +364,7 @@
       return;
     }
 
-    showLoading('⏳ Memuat video...');
+    showLoading('Memuat video...');
     let added = 0;
 
     try {
@@ -646,214 +657,494 @@
 <svelte:document onvisibilitychange={handleVisibilityChange} />
 
 {#if loadingVisible}
-  <div class="loading-overlay">{loadingText}</div>
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-obsidian/85 px-4 backdrop-blur-sm"
+    role="status"
+    aria-live="polite"
+  >
+    <div
+      class="flex items-center gap-3 rounded-full border border-twilight/70 bg-graphite px-6 py-3 text-body-sm leading-body-sm text-carbon-vellum shadow-[0_24px_48px_rgba(0,0,0,0.5)]"
+    >
+      <CircleNotchIcon
+        size={22}
+        class="shrink-0 animate-spin text-iris-glow"
+        aria-hidden="true"
+      />
+      <span>{loadingText}</span>
+    </div>
+  </div>
 {/if}
 
 {#if resumeNotice}
-  <div class="resume-notice" role="status">{resumeNotice}</div>
+  <div
+    class="resume-notice pointer-events-none fixed bottom-4 right-4 z-40 flex max-w-[min(420px,calc(100vw-2rem))] items-start gap-3 rounded-lg border border-twilight/70 bg-graphite px-4 py-3 text-body-sm leading-body-sm text-carbon-vellum shadow-[0_24px_48px_rgba(0,0,0,0.5)] sm:bottom-6 sm:right-6"
+    role="status"
+    aria-live="polite"
+  >
+    <InfoIcon
+      size={20}
+      class="mt-0.5 shrink-0 text-iris-glow"
+      aria-hidden="true"
+    />
+    <span>{resumeNotice}</span>
+  </div>
 {/if}
 
-<div class="app">
-  <div class="header">
-    <h1>Simple Web Media Player — Local Video</h1>
-    <div class="controls">
-      <label class="btn" title="Open local files">
-        📂 Open
+<div class="cosmic-canvas relative min-h-dvh overflow-x-hidden font-framegothic">
+  <div
+    class="mx-auto flex min-h-dvh w-full max-w-[var(--page-max-width)] flex-col px-4 pb-6 pt-5 sm:px-6 lg:px-8 lg:pb-8 lg:pt-8"
+  >
+    <header
+      class="flex flex-col gap-6 border-b border-charcoal/80 pb-6 lg:flex-row lg:items-end lg:justify-between lg:pb-8"
+    >
+      <div class="min-w-0 max-w-[680px]">
+        <p class="eyebrow">Local video / Projection room</p>
+        <h1
+          class="mt-3 text-heading font-normal leading-heading tracking-heading text-carbon-vellum sm:text-heading-lg sm:leading-heading-lg sm:tracking-heading-lg"
+        >
+          Simple Web Media Player
+        </h1>
+        <p class="mt-3 max-w-[560px] text-body-sm leading-body-sm text-ash">
+          Putar video lokal langsung dari perangkat. Tanpa server, tanpa
+          unggah.
+        </p>
+      </div>
+
+      <nav class="flex flex-wrap items-center gap-2" aria-label="Aksi utama">
+        <button type="button" class="btn-primary" onclick={openPicker}>
+          <FolderOpenIcon size={18} aria-hidden="true" />
+          <span>Open</span>
+        </button>
         <input
           bind:this={filePickerEl}
           type="file"
           accept="video/*"
           multiple
           onchange={handleFilePick}
+          class="sr-only"
+          tabindex="-1"
+          aria-hidden="true"
         />
-      </label>
-      <button type="button" class="btn" onclick={toggleFullscreen}>
-        ⛶ Fullscreen
-      </button>
-      <button type="button" class="btn" onclick={clearAll}>🧹 Clear</button>
-    </div>
-  </div>
-
-  <div class="player-area">
-    <div class="video-card">
-      <div class="video-wrap">
-        <!-- svelte-ignore a11y_media_has_caption -->
-        <video
-          bind:this={videoEl}
-          poster="/logo%201.png"
-          preload="metadata"
-          playsinline
-          muted={isMuted}
-          src={currentTrack?.url}
-          onplay={() => (isPlaying = true)}
-          onpause={handlePause}
-          ontimeupdate={handleTimeUpdate}
-          onloadedmetadata={handleLoadedMetadata}
-          onended={handleEnded}
-        ></video>
-      </div>
-
-      <div class="big-controls">
         <button
-          bind:this={playPauseEl}
           type="button"
-          class="btn primary"
-          onclick={togglePlay}
+          class="btn-ghost group"
+          title="Toggle fullscreen (F)"
+          onclick={toggleFullscreen}
         >
-          {isPlaying ? 'Pause' : 'Play'}
-        </button>
-
-        <div class="progress">
-          <input
-            type="range"
-            class="seek"
-            min="0"
-            max="1000"
-            step="1"
-            value={seekValue}
-            style="--fill: {seekPercent}%"
-            disabled={!currentTrack ||
-              !(Number.isFinite(duration) && duration > 0)}
-            aria-label="Seek"
-            oninput={handleSeekInput}
+          <CornersOutIcon
+            size={18}
+            class="text-iris-glow transition-colors group-hover:text-obsidian group-focus-visible:text-obsidian"
+            aria-hidden="true"
           />
-          <div class="time">
-            {formatTime(currentTime)} / {formatTime(duration)}
+          <span>Fullscreen</span>
+        </button>
+        <button
+          type="button"
+          class="btn-ghost group"
+          title="Kosongkan playlist (Ctrl+D)"
+          onclick={clearAll}
+        >
+          <TrashIcon
+            size={18}
+            class="text-iris-glow transition-colors group-hover:text-obsidian group-focus-visible:text-obsidian"
+            aria-hidden="true"
+          />
+          <span>Clear</span>
+        </button>
+      </nav>
+    </header>
+
+    <main
+      class="mt-6 grid flex-1 grid-cols-1 gap-6 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px]"
+    >
+      <section
+        class="min-w-0 rounded-lg border border-twilight/60 bg-graphite/95 p-4 shadow-[inset_0_1px_0_rgba(222,223,238,0.04),0_24px_48px_rgba(0,0,0,0.35)] sm:p-6"
+        aria-label="Pemutar video"
+      >
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <p class="eyebrow">Now projecting</p>
+          <p
+            class="min-w-0 max-w-full truncate text-caption leading-caption tracking-caption text-ash"
+          >
+            {currentTrack ? currentTrack.name : 'Tidak ada video dipilih'}
+          </p>
+        </div>
+
+        <div
+          class="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-lg border border-twilight/70 bg-pitch"
+        >
+          <!-- svelte-ignore a11y_media_has_caption -->
+          <video
+            bind:this={videoEl}
+            poster="/logo%201.png"
+            preload="metadata"
+            playsinline
+            muted={isMuted}
+            src={currentTrack?.url}
+            aria-label={currentTrack
+              ? `Video ${currentTrack.name}`
+              : 'Pemutar video lokal'}
+            class={currentTrack
+              ? 'h-full w-full bg-pitch object-contain'
+              : 'h-full w-full bg-pitch object-contain opacity-25'}
+            onplay={() => (isPlaying = true)}
+            onpause={handlePause}
+            ontimeupdate={handleTimeUpdate}
+            onloadedmetadata={handleLoadedMetadata}
+            onended={handleEnded}
+          ></video>
+
+          {#if !currentTrack}
+            <div
+              class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[linear-gradient(180deg,rgba(10,10,19,0.55),rgba(4,4,7,0.88))] p-6 text-center"
+            >
+              <FilmStripIcon
+                size={40}
+                class="text-iris-glow"
+                aria-hidden="true"
+              />
+              <p
+                class="text-subheading leading-subheading text-carbon-vellum"
+              >
+                Belum ada video dipilih
+              </p>
+              <p class="max-w-[360px] text-body-sm leading-body-sm text-ash">
+                Tambahkan file video lokal untuk mulai memutar di ruang
+                proyeksi ini.
+              </p>
+            </div>
+          {/if}
+        </div>
+
+        <div class="mt-5 flex flex-col gap-4">
+          <div class="flex items-center gap-3 sm:gap-4">
+            <button
+              type="button"
+              class="btn-primary min-w-[7.25rem] shrink-0"
+              onclick={togglePlay}
+            >
+              {#if isPlaying}
+                <PauseIcon size={18} aria-hidden="true" />
+                <span>Pause</span>
+              {:else}
+                <PlayIcon size={18} aria-hidden="true" />
+                <span>Play</span>
+              {/if}
+            </button>
+
+            <div class="min-w-0 flex-1">
+              <input
+                type="range"
+                class="range-seek"
+                min="0"
+                max="1000"
+                step="1"
+                value={seekValue}
+                style="--fill: {seekPercent}%"
+                disabled={!currentTrack ||
+                  !(Number.isFinite(duration) && duration > 0)}
+                aria-label="Posisi video"
+                aria-valuetext={`${formatTime(currentTime)} dari ${formatTime(duration)}`}
+                oninput={handleSeekInput}
+              />
+              <div
+                class="flex items-center justify-between px-0.5 text-caption leading-caption tracking-caption tabular-nums text-ash"
+                aria-hidden="true"
+              >
+                <span>{formatTime(currentTime)}</span>
+                <span>{formatTime(duration)}</span>
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-charcoal/70 pt-4"
+          >
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                class="icon-btn"
+                title="Mute (M)"
+                aria-label={isMuted ? 'Unmute' : 'Mute'}
+                aria-pressed={isMuted}
+                onclick={toggleMute}
+              >
+                {#if volume === 0 || isMuted}
+                  <SpeakerXIcon size={20} aria-hidden="true" />
+                {:else if volume < 0.5}
+                  <SpeakerLowIcon size={20} aria-hidden="true" />
+                {:else}
+                  <SpeakerHighIcon size={20} aria-hidden="true" />
+                {/if}
+              </button>
+
+              <div class="w-24 sm:w-32">
+                <input
+                  type="range"
+                  class="range-volume"
+                  min="0"
+                  max="1"
+                  step="0.01"
+                  value={volume}
+                  style="--fill: {volumePercent}%"
+                  aria-label="Volume"
+                  aria-valuetext={`${volumePercent}%`}
+                  oninput={handleVolumeInput}
+                />
+              </div>
+
+              <button
+                type="button"
+                class="icon-btn"
+                title="Loop"
+                aria-label="Loop video"
+                aria-pressed={isLoop}
+                onclick={toggleLoop}
+              >
+                <RepeatIcon size={20} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <span
+                class="hidden text-caption leading-caption tracking-caption text-ash sm:inline"
+              >
+                Speed
+              </span>
+              <div class="relative inline-flex items-center">
+                <select
+                  class="select-control"
+                  aria-label="Playback speed"
+                  value={rateValue}
+                  onchange={handleRateChange}
+                >
+                  <option value="0.25">0.25x</option>
+                  <option value="0.5">0.5x</option>
+                  <option value="0.75">0.75x</option>
+                  <option value="1">1x (Normal)</option>
+                  <option value="1.25">1.25x</option>
+                  <option value="1.5">1.5x</option>
+                  <option value="1.75">1.75x</option>
+                  <option value="2">2x</option>
+                  <option value="custom">Custom</option>
+                </select>
+                <CaretDownIcon
+                  size={16}
+                  class="pointer-events-none absolute right-3 text-iris-glow"
+                  aria-hidden="true"
+                />
+              </div>
+            </div>
           </div>
         </div>
 
-        <div class="extra-controls">
-          <button
-            type="button"
-            class="btn"
-            title="Mute (M)"
-            aria-label={isMuted ? 'Unmute' : 'Mute'}
-            onclick={toggleMute}
-          >
-            {muteIcon}
-          </button>
-          <input
-            type="range"
-            class="volume"
-            min="0"
-            max="1"
-            step="0.01"
-            value={volume}
-            aria-label="Volume"
-            oninput={handleVolumeInput}
-          />
-          <button
-            type="button"
-            class={isLoop ? 'btn primary' : 'btn'}
-            title="Loop"
-            aria-pressed={isLoop}
-            onclick={toggleLoop}
-          >
-            🔁
-          </button>
-          <select
-            class="btn"
-            aria-label="Playback speed"
-            value={rateValue}
-            onchange={handleRateChange}
-          >
-            <option value="0.25">0.25x</option>
-            <option value="0.5">0.5x</option>
-            <option value="0.75">0.75x</option>
-            <option value="1">1x (Normal)</option>
-            <option value="1.25">1.25x</option>
-            <option value="1.5">1.5x</option>
-            <option value="1.75">1.75x</option>
-            <option value="2">2x</option>
-            <option value="custom">Custom</option>
-          </select>
-        </div>
-      </div>
+        <p
+          class="mt-4 border-t border-charcoal/60 pt-4 text-caption leading-caption tracking-caption text-ash"
+        >
+          Tips: drag &amp; drop video file into the player, or click "Open".
+          Space play/pause, ←/→ seek 5s, F fullscreen, Ctrl+O open files.
+        </p>
+      </section>
 
-      <div class="small" style="padding: 6px 2px 0 2px">
-        Tips: drag &amp; drop video file into the player, or click "Open". Use
-        Space to play/pause, ←/→ to seek 5s, F to toggle fullscreen, Ctrl+O to
-        open files.
-      </div>
-    </div>
-
-    <div class="sidebar">
-      <button
-        type="button"
-        class={dragActive ? 'dropzone active' : 'dropzone'}
-        onclick={openPicker}
+      <aside
+        class="flex min-w-0 flex-col gap-5 self-start rounded-lg border border-twilight/60 bg-graphite/95 p-5 shadow-[inset_0_1px_0_rgba(222,223,238,0.04),0_24px_48px_rgba(0,0,0,0.35)] sm:p-6 lg:sticky lg:top-6"
+        aria-label="Playlist dan pengaturan"
       >
-        Drop videos here or click Open
-      </button>
-
-      <div>
-        <strong>Playlist</strong>
-        <div class="playlist">
-          {#if playlist.length === 0}
-            <div class="empty-playlist">Playlist kosong.</div>
-          {:else}
-            {#each playlist as track, i (track.id)}
-              <div class={i === currentIndex ? 'track active' : 'track'}>
-                <button
-                  type="button"
-                  class="track-main track-open"
-                  title="Play {track.name}"
-                  onclick={() => loadIndex(i)}
-                >
-                  <span class="track-title">{track.name}</span>
-                  <span class="track-meta">
-                    <span class="small">{formatSize(track.file.size)}</span>
-                    <span class="small">
-                      {track.duration
-                        ? formatDuration(track.duration)
-                        : '-'}
-                    </span>
-                  </span>
-                </button>
-                <div class="track-actions">
-                  <button
-                    type="button"
-                    class="btn"
-                    aria-label="Play {track.name}"
-                    onclick={() => loadIndex(i)}
-                  >
-                    ▶
-                  </button>
-                  <button
-                    type="button"
-                    class="btn"
-                    aria-label="Remove {track.name}"
-                    onclick={() => removeIndex(i)}
-                  >
-                    ✖
-                  </button>
-                </div>
-              </div>
-            {/each}
-          {/if}
+        <div class="flex items-start justify-between gap-4">
+          <div class="min-w-0">
+            <p class="eyebrow">Playlist</p>
+            <h2
+              class="mt-2 text-heading-sm font-normal leading-heading-sm tracking-heading-sm text-carbon-vellum"
+            >
+              Antrean video
+            </h2>
+          </div>
+          <span
+            class="shrink-0 rounded-full border border-twilight/70 bg-void px-3 py-1 text-caption leading-caption tracking-caption tabular-nums text-ash"
+          >
+            {playlist.length} video
+          </span>
         </div>
+
+        <button
+          type="button"
+          class={dragActive ? 'dropzone is-active' : 'dropzone'}
+          aria-label="Tambah video dari komputer"
+          onclick={openPicker}
+        >
+          <UploadSimpleIcon
+            size={24}
+            class="text-iris-glow"
+            aria-hidden="true"
+          />
+          <span
+            class="text-body-sm leading-body-sm font-medium text-carbon-vellum"
+          >
+            Drop videos here or click Open
+          </span>
+          <span
+            class="text-caption leading-caption tracking-caption text-ash"
+          >
+            MP4, WebM, OGG, MKV
+          </span>
+        </button>
+
+        <div class="min-w-0">
+          <div class="flex items-center justify-between gap-2 pb-2">
+            <p
+              class="text-caption leading-caption tracking-caption text-ash"
+            >
+              Daftar video
+            </p>
+            <ListBulletsIcon
+              size={16}
+              class="text-iris-glow"
+              aria-hidden="true"
+            />
+          </div>
+
+          <div class="playlist-scroll max-h-[360px] overflow-y-auto pr-1">
+            {#if playlist.length === 0}
+              <div
+                class="flex flex-col items-center gap-2 rounded-lg border border-dashed border-charcoal px-4 py-8 text-center"
+              >
+                <FilmStripIcon
+                  size={26}
+                  class="text-iris-glow"
+                  aria-hidden="true"
+                />
+                <p
+                  class="text-body-sm leading-body-sm font-medium text-carbon-vellum"
+                >
+                  Playlist kosong.
+                </p>
+                <p
+                  class="max-w-[220px] text-caption leading-caption tracking-caption text-ash"
+                >
+                  Tambahkan video lokal untuk mulai menonton.
+                </p>
+              </div>
+            {:else}
+              <ul class="flex flex-col gap-2" aria-label="Daftar video">
+                {#each playlist as track, i (track.id)}
+                  <li
+                    class={i === currentIndex
+                      ? 'flex items-center gap-2 rounded-lg border border-iris-glow/50 bg-iris-glow/10 p-2 pl-3'
+                      : 'flex items-center gap-2 rounded-lg border border-transparent p-2 pl-3 transition-colors duration-200 hover:border-twilight/50 hover:bg-card-halo/40'}
+                  >
+                    <button
+                      type="button"
+                      class="track-open"
+                      title="Putar {track.name}"
+                      aria-label={i === currentIndex
+                        ? `Putar ulang ${track.name}`
+                        : `Putar ${track.name}`}
+                      aria-current={i === currentIndex ? 'true' : undefined}
+                      onclick={() => loadIndex(i)}
+                    >
+                      <span
+                        class="truncate text-body-sm leading-body-sm font-medium text-carbon-vellum"
+                      >
+                        {track.name}
+                      </span>
+                      <span
+                        class="mt-1 flex items-center justify-between gap-3 text-caption leading-caption tracking-caption text-ash"
+                      >
+                        <span>{formatSize(track.file.size)}</span>
+                        <span class="tabular-nums">
+                          {track.duration
+                            ? formatDuration(track.duration)
+                            : '-'}
+                        </span>
+                      </span>
+                    </button>
+
+                    <div class="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        class="icon-btn-quiet"
+                        aria-label="Putar {track.name}"
+                        title="Putar"
+                        onclick={() => loadIndex(i)}
+                      >
+                        <PlayIcon size={18} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        class="icon-btn-quiet"
+                        aria-label="Hapus {track.name} dari playlist"
+                        title="Hapus"
+                        onclick={() => removeIndex(i)}
+                      >
+                        <XIcon size={18} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </li>
+                {/each}
+              </ul>
+            {/if}
+          </div>
+        </div>
+
+        <div
+          class="grid grid-cols-1 gap-2 border-t border-charcoal/70 pt-4 sm:grid-cols-2 lg:grid-cols-1"
+        >
+          <label
+            class="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-full border border-charcoal/80 bg-void/60 px-4 text-body-sm leading-body-sm text-ash transition-colors duration-200 hover:border-twilight"
+          >
+            <span>Auto-play next</span>
+            <input
+              type="checkbox"
+              class="h-4 w-4 shrink-0 cursor-pointer"
+              bind:checked={autoNext}
+            />
+          </label>
+          <label
+            class="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-full border border-charcoal/80 bg-void/60 px-4 text-body-sm leading-body-sm text-ash transition-colors duration-200 hover:border-twilight"
+          >
+            <span>Keep loop</span>
+            <input
+              type="checkbox"
+              class="h-4 w-4 shrink-0 cursor-pointer"
+              bind:checked={keepLoop}
+            />
+          </label>
+        </div>
+
+        <div
+          class="rounded-lg border border-charcoal/80 bg-void px-4 py-3"
+        >
+          <p class="text-caption leading-caption tracking-caption text-ash">
+            File info
+          </p>
+          <p
+            class="mt-1 break-words text-body-sm leading-body-sm text-carbon-vellum"
+          >
+            {fileInfo}
+          </p>
+        </div>
+      </aside>
+    </main>
+
+    <footer
+      class="mt-8 flex flex-col gap-2 border-t border-charcoal/80 pt-6 text-caption leading-caption tracking-caption text-ash sm:flex-row sm:items-center sm:justify-between"
+    >
+      <p>Built with Svelte + Vite • Local only</p>
+      <div
+        class="flex flex-wrap items-center gap-x-4 gap-y-1 sm:justify-end"
+      >
+        <span>
+          Total Waktu :
+          <span class="tabular-nums text-carbon-vellum">
+            {formatDuration(totalDuration)}
+          </span>
+        </span>
+        <span
+          class="rounded-full border border-charcoal px-3 py-1 text-ash"
+        >
+          v1.0
+        </span>
       </div>
-
-      <div class="sidebar-options">
-        <label class="small">
-          Auto-play next:
-          <input type="checkbox" bind:checked={autoNext} />
-        </label>
-        <label class="small">
-          Keep loop:
-          <input type="checkbox" bind:checked={keepLoop} />
-        </label>
-      </div>
-
-      <div class="small">File info: <span>{fileInfo}</span></div>
-    </div>
-  </div>
-
-  <div class="footer">
-    <div>Built with Svelte + Vite • Local only</div>
-    <div class="footer-right">
-      <div class="small">v1.0</div>
-      <div class="small">Total Waktu : {formatDuration(totalDuration)}</div>
-    </div>
+    </footer>
   </div>
 </div>
