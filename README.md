@@ -1,11 +1,11 @@
 <div align="center">
 
-  <img src="public/backDropIcon.webp" alt="Simple Web Media Player logo" width="110" height="110" />
+  <img src="public/android-chrome-512x512.png" alt="Simple Web Media Player logo" width="110" height="110" />
 
-  # Simple Web Media Player
+# Simple Web Media Player
 
-  **A local-first video player for your browser — playlists, resume, and keyboard controls with zero uploads.**  
-  _Drop in local videos, keep everything on your device, and pick up where you left off._
+**A local-first video player for your browser — playlists, resume, and keyboard controls with zero uploads.**  
+ _Drop in local videos, keep everything on your device, and pick up where you left off._
 
   <p align="center">
     <img src="https://img.shields.io/badge/Svelte-5-FF3E00?style=flat-square&logo=svelte&logoColor=white" alt="Svelte 5" />
@@ -40,13 +40,13 @@ _Click the preview to open the 51-second demo recording (`docs/FootageVideo.mp4`
 
 Online players usually ask you to upload your files, while desktop players need an installation. Simple Web Media Player keeps playback inside the browser tab and leaves your videos where they are.
 
-| Conventional Setup                                             | Simple Web Media Player Solution                                                                                                              |
-| :------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------- |
-| Upload files to a remote server, or install a desktop app      | **Zero-install, local-only**: open the page, pick or drag in videos, and play them from object URLs on your device.                          |
-| Reopen a video and start over from 00:00                       | **Automatic resume**: the last filename and position are stored in IndexedDB; loading the same file again continues 10 seconds before the stop. |
-| Bare `<video>` controls with no queue                          | **Playlist + playback controls**: duration and size metadata, per-item play/remove, loop, auto-play next, and 0.25x–2x or custom speed.       |
-| Mouse-driven controls with hidden shortcuts                    | **Keyboard-first**: shortcuts for playback, seeking, speed, fullscreen, and more, plus an in-app cheat sheet on `Ctrl + /`.                    |
-| Default browser UI that ignores focus and motion preferences   | **Thoughtful interface**: responsive dark "projection room" styling from Tailwind CSS v4 tokens, visible focus rings, 44px targets, reduced-motion support. |
+| Conventional Setup                                           | Simple Web Media Player Solution                                                                                                                            |
+| :----------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Upload files to a remote server, or install a desktop app    | **Zero-install, local-only**: open the page, pick or drag in videos, and play them from object URLs on your device.                                         |
+| Reopen a video and start over from 00:00                     | **Automatic resume**: the last filename and position are stored in IndexedDB; loading the same file again continues 10 seconds before the stop.             |
+| Bare `<video>` controls with no queue                        | **Playlist + playback controls**: duration and size metadata, per-item play/remove, loop, auto-play next, and 0.25x–2x or custom speed.                     |
+| Mouse-driven controls with hidden shortcuts                  | **Keyboard-first**: shortcuts for playback, seeking, speed, fullscreen, and more, plus an in-app cheat sheet on `Ctrl + /`.                                 |
+| Default browser UI that ignores focus and motion preferences | **Thoughtful interface**: responsive dark "projection room" styling from Tailwind CSS v4 tokens, visible focus rings, 44px targets, reduced-motion support. |
 
 ---
 
@@ -64,22 +64,22 @@ Online players usually ask you to upload your files, while desktop players need 
 <details>
 <summary><strong>Keyboard shortcuts</strong> (also listed in the in-app cheat sheet)</summary>
 
-| Keys            | Action                                 |
-| --------------- | -------------------------------------- |
-| `Space` / `K`   | Play / pause                           |
-| `←` / `→`       | Seek backward / forward 5 seconds      |
-| `J` / `L`       | Seek backward / forward 10 seconds     |
-| `↑` / `↓`       | Volume +/− 0.05                        |
-| `M`             | Mute / unmute                          |
-| `0`–`9`         | Jump to 0%–90% of the duration         |
-| `Shift + 0`     | Prompt for a custom playback speed     |
-| `Shift + 1/2/3` | Playback speed 1x / 2x / 3x            |
-| `Shift + N` / `P` | Next / previous video                |
-| `F` or `Ctrl + F` | Toggle fullscreen                    |
-| `Ctrl + O`      | Open video files                       |
-| `Ctrl + D`      | Clear the playlist (with confirmation) |
-| `Ctrl + /`      | Open / close the shortcut cheat sheet  |
-| `Esc`           | Close the shortcut cheat sheet         |
+| Keys              | Action                                 |
+| ----------------- | -------------------------------------- |
+| `Space` / `K`     | Play / pause                           |
+| `←` / `→`         | Seek backward / forward 5 seconds      |
+| `J` / `L`         | Seek backward / forward 10 seconds     |
+| `↑` / `↓`         | Volume +/− 0.05                        |
+| `M`               | Mute / unmute                          |
+| `0`–`9`           | Jump to 0%–90% of the duration         |
+| `Shift + 0`       | Prompt for a custom playback speed     |
+| `Shift + 1/2/3`   | Playback speed 1x / 2x / 3x            |
+| `Shift + N` / `P` | Next / previous video                  |
+| `F` or `Ctrl + F` | Toggle fullscreen                      |
+| `Ctrl + O`        | Open video files                       |
+| `Ctrl + D`        | Clear the playlist (with confirmation) |
+| `Ctrl + /`        | Open / close the shortcut cheat sheet  |
+| `Esc`             | Close the shortcut cheat sheet         |
 
 </details>
 
@@ -87,15 +87,15 @@ Online players usually ask you to upload your files, while desktop players need 
 
 ## 🛠️ 4. Tech Stack
 
-| Layer          | Technology                                                                 |
-| :------------- | :------------------------------------------------------------------------- |
-| **Framework**  | Svelte 5 (`svelte` ^5.45.6)                                                |
-| **Build tool** | Vite 7 (`vite` ^7.2.4) with `@sveltejs/vite-plugin-svelte`                 |
-| **Styling**    | Tailwind CSS v4 (`tailwindcss` ^4.3.5, `@tailwindcss/vite` ^4.3.5)         |
-| **Icons**      | `phosphor-svelte` ^3.1.1                                                   |
-| **Storage**    | Browser IndexedDB via the native API                                       |
-| **Language**   | JavaScript (ES modules)                                                    |
-| **Fonts**      | Inter and Space Mono via Google Fonts, with system fallbacks in `app.css`  |
+| Layer          | Technology                                                                |
+| :------------- | :------------------------------------------------------------------------ |
+| **Framework**  | Svelte 5 (`svelte` ^5.45.6)                                               |
+| **Build tool** | Vite 7 (`vite` ^7.2.4) with `@sveltejs/vite-plugin-svelte`                |
+| **Styling**    | Tailwind CSS v4 (`tailwindcss` ^4.3.5, `@tailwindcss/vite` ^4.3.5)        |
+| **Icons**      | `phosphor-svelte` ^3.1.1                                                  |
+| **Storage**    | Browser IndexedDB via the native API                                      |
+| **Language**   | JavaScript (ES modules)                                                   |
+| **Fonts**      | Inter and Space Mono via Google Fonts, with system fallbacks in `app.css` |
 
 ---
 
@@ -165,7 +165,9 @@ npm run preview
 ## 📄 7. License & Author
 
 <!-- TODO: Add a LICENSE file and confirm the license before publishing. -->
+
 License information has not been added to this repository yet.
 
 <!-- TODO: Add author name, GitHub profile, and website links. -->
+
 Author information has not been added yet.
