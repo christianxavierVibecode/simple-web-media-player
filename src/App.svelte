@@ -776,7 +776,7 @@
           <!-- svelte-ignore a11y_media_has_caption -->
           <video
             bind:this={videoEl}
-            poster="/logo%201.png"
+            poster="/backDropIcon.webp"
             preload="metadata"
             playsinline
             muted={isMuted}

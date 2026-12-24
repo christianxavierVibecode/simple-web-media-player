@@ -22,7 +22,7 @@ npm run preview
 - `src/lib/media.js` — helper format waktu, ukuran file, validasi file, dan pembacaan durasi video.
 - `src/lib/resumeStore.js` — penyimpanan dan pembacaan posisi terakhir video di IndexedDB.
 - `src/app.css` — style aplikasi.
-- `public/logo 1.png` — poster default.
+- `public/backDropIcon.webp` — poster default.
 - `legacy/index.html` — salinan versi vanilla asli sebelum migrasi.
 
 ## Alur penyimpanan & resume posisi
@@ -63,17 +63,17 @@ Catatan: popup saat menutup tab memakai dialog konfirmasi native browser. Browse
 
 ## Shortcut
 
-| Tombol | Aksi |
-| --- | --- |
-| Space / K | Play / pause |
-| ← / → | Mundur / maju 5 detik |
-| J / L | Mundur / maju 10 detik |
-| ↑ / ↓ | Volume +/− 0.05 |
-| M | Mute / unmute |
-| 0–9 | Lompat ke 0%–90% durasi |
-| Shift+0 | Prompt playback speed custom |
-| Shift+1 / 2 / 3 | Speed 1x / 2x / 3x |
-| Shift+N / P | Video berikutnya / sebelumnya |
-| F atau Ctrl+F | Toggle fullscreen |
-| Ctrl+O | Buka file video |
-| Ctrl+D | Kosongkan playlist (dengan konfirmasi) |
+| Tombol          | Aksi                                   |
+| --------------- | -------------------------------------- |
+| Space / K       | Play / pause                           |
+| ← / →           | Mundur / maju 5 detik                  |
+| J / L           | Mundur / maju 10 detik                 |
+| ↑ / ↓           | Volume +/− 0.05                        |
+| M               | Mute / unmute                          |
+| 0–9             | Lompat ke 0%–90% durasi                |
+| Shift+0         | Prompt playback speed custom           |
+| Shift+1 / 2 / 3 | Speed 1x / 2x / 3x                     |
+| Shift+N / P     | Video berikutnya / sebelumnya          |
+| F atau Ctrl+F   | Toggle fullscreen                      |
+| Ctrl+O          | Buka file video                        |
+| Ctrl+D          | Kosongkan playlist (dengan konfirmasi) |
