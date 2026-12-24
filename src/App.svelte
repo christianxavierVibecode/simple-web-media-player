@@ -7,6 +7,7 @@
   import FolderOpenIcon from 'phosphor-svelte/lib/FolderOpenIcon';
   import InfoIcon from 'phosphor-svelte/lib/InfoIcon';
   import KeyboardIcon from 'phosphor-svelte/lib/KeyboardIcon';
+  import posterUrl from './assets/backDropIcon.webp';
   import ListBulletsIcon from 'phosphor-svelte/lib/ListBulletsIcon';
   import PauseIcon from 'phosphor-svelte/lib/PauseIcon';
   import PlayIcon from 'phosphor-svelte/lib/PlayIcon';
@@ -836,7 +837,7 @@
           <!-- svelte-ignore a11y_media_has_caption -->
           <video
             bind:this={videoEl}
-            poster="/backDropIcon.webp"
+            poster={posterUrl}
             preload="metadata"
             playsinline
             muted={isMuted}
