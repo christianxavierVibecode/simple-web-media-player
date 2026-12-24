@@ -7,6 +7,7 @@
     getVideoDuration,
     isVideoFile,
   } from './lib/media.js';
+  import { getLastResume, saveLastResume } from './lib/resumeStore.js';
 
   const BATCH_SIZE = 5;
   const RATE_OPTIONS = [
@@ -42,6 +43,22 @@
   let loadingVisible = $state(false);
   let loadingText = $state('Memuat video...');
   let dragActive = $state(false);
+  let resumeNotice = $state('');
+  let pendingResume = $state(null);
+
+  let resumeNoticeTimer = null;
+  let lastSavedKey = '';
+  let loadToken = 0;
+  const appliedResumeNames = new Set();
+
+  const resumeReady = getLastResume()
+    .then((record) => {
+      pendingResume = record;
+    })
+    .catch((error) => {
+      console.warn('Gagal membaca resume dari IndexedDB:', error);
+      pendingResume = null;
+    });
 
   const currentTrack = $derived(
     currentIndex >= 0 ? (playlist[currentIndex] ?? null) : null
@@ -70,7 +87,14 @@
   onMount(() => {
     playPauseEl?.focus();
 
+    const backupTimer = setInterval(() => {
+      if (videoEl && !videoEl.paused) persistResume();
+    }, 5000);
+
     return () => {
+      clearInterval(backupTimer);
+      clearTimeout(resumeNoticeTimer);
+
       for (const track of playlist) {
         URL.revokeObjectURL(track.url);
       }
@@ -88,6 +112,110 @@
 
   function openPicker() {
     filePickerEl?.click();
+  }
+
+  function waitForMetadata(element, timeoutMs = 8000) {
+    if (element.readyState >= 1) return Promise.resolve(true);
+
+    return new Promise((resolve) => {
+      let settled = false;
+
+      const finish = (ok) => {
+        if (settled) return;
+        settled = true;
+        element.removeEventListener('loadedmetadata', onLoaded);
+        element.removeEventListener('error', onError);
+        clearTimeout(timer);
+        resolve(ok);
+      };
+
+      const onLoaded = () => finish(true);
+      const onError = () => finish(false);
+      const timer = setTimeout(() => finish(false), timeoutMs);
+
+      element.addEventListener('loadedmetadata', onLoaded);
+      element.addEventListener('error', onError);
+    });
+  }
+
+  function tryRestoreResume() {
+    if (!videoEl || !currentTrack || !pendingResume) return false;
+
+    const record = pendingResume;
+    if (record.name !== currentTrack.name) return false;
+    if (appliedResumeNames.has(record.name)) return false;
+
+    appliedResumeNames.add(record.name);
+
+    const actualDuration = videoEl.duration;
+    const storedPosition = Number(record.position);
+
+    if (
+      !Number.isFinite(actualDuration) ||
+      actualDuration <= 0 ||
+      !Number.isFinite(storedPosition) ||
+      storedPosition <= 0
+    ) {
+      return false;
+    }
+
+    const target = Math.min(
+      storedPosition,
+      Math.max(0, actualDuration - 1)
+    );
+    if (target <= 0) return false;
+
+    videoEl.currentTime = target;
+    currentTime = target;
+
+    resumeNotice = `Melanjutkan ${record.name} dari ${formatTime(target)}`;
+    clearTimeout(resumeNoticeTimer);
+    resumeNoticeTimer = setTimeout(() => {
+      resumeNotice = '';
+    }, 5000);
+
+    return true;
+  }
+
+  function buildResumeSnapshot() {
+    if (!videoEl || !currentTrack) return null;
+
+    const time = videoEl.currentTime;
+    if (!Number.isFinite(time) || time <= 0) return null;
+
+    return {
+      name: currentTrack.name,
+      position: Math.max(0, Math.floor(time - 10)),
+      duration: Number.isFinite(videoEl.duration) ? videoEl.duration : 0,
+    };
+  }
+
+  function persistResume() {
+    const snapshot = buildResumeSnapshot();
+    if (!snapshot) return;
+
+    const key = `${snapshot.name}|${snapshot.position}|${Math.round(
+      snapshot.duration
+    )}`;
+    if (key === lastSavedKey) return;
+
+    lastSavedKey = key;
+    saveLastResume(snapshot).catch((error) => {
+      lastSavedKey = '';
+      console.warn('Gagal menyimpan resume ke IndexedDB:', error);
+    });
+  }
+
+  function handlePageHide() {
+    persistResume();
+  }
+
+  function handleVisibilityChange() {
+    if (document.visibilityState === 'hidden') persistResume();
+  }
+
+  function handlePause() {
+    isPlaying = false;
   }
 
   async function togglePlay() {
@@ -179,9 +307,10 @@
   async function loadIndex(index, autoplay = true) {
     if (index < 0 || index >= playlist.length) return;
 
+    const token = ++loadToken;
     currentIndex = index;
     await tick();
-    if (!videoEl) return;
+    if (!videoEl || token !== loadToken) return;
 
     videoEl.load();
     videoEl.currentTime = 0;
@@ -190,12 +319,19 @@
     currentTime = 0;
     duration = playlist[index].duration ?? 0;
 
+    const metadataLoaded = await waitForMetadata(videoEl);
+    await resumeReady;
+    if (!videoEl || token !== loadToken) return;
+
+    if (metadataLoaded) tryRestoreResume();
+
     if (autoplay) {
       videoEl.play().catch(() => {});
     }
   }
 
   async function resetPlayer() {
+    loadToken += 1;
     videoEl?.pause();
     currentIndex = -1;
     currentTime = 0;
@@ -482,15 +618,20 @@
   }
 
   function handleBeforeUnload(event) {
-    if (playlist.length === 0) return;
+    const snapshot = buildResumeSnapshot();
+    if (!snapshot) return;
+
+    persistResume();
     event.preventDefault();
-    event.returnValue = 'Semua video tidak akan di simpan ke memori ?';
+    event.returnValue =
+      'Posisi terakhir video akan disimpan. Yakin ingin keluar?';
   }
 </script>
 
 <svelte:window
   onkeydown={handleKeydown}
   onbeforeunload={handleBeforeUnload}
+  onpagehide={handlePageHide}
   ondragenter={(event) => {
     event.preventDefault();
     dragActive = true;
@@ -502,8 +643,14 @@
   ondrop={handleDrop}
 />
 
+<svelte:document onvisibilitychange={handleVisibilityChange} />
+
 {#if loadingVisible}
   <div class="loading-overlay">{loadingText}</div>
+{/if}
+
+{#if resumeNotice}
+  <div class="resume-notice" role="status">{resumeNotice}</div>
 {/if}
 
 <div class="app">
@@ -539,7 +686,7 @@
           muted={isMuted}
           src={currentTrack?.url}
           onplay={() => (isPlaying = true)}
-          onpause={() => (isPlaying = false)}
+          onpause={handlePause}
           ontimeupdate={handleTimeUpdate}
           onloadedmetadata={handleLoadedMetadata}
           onended={handleEnded}
