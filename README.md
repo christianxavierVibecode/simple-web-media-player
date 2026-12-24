@@ -25,7 +25,7 @@
 Simple Web Media Player is a browser-based local video player built with Svelte 5 and Vite. Open the page, add videos from your device, and play them directly from local object URLs — no server, no upload, and no installation.
 
 <p align="center">
-  <a href="docs/FootageVideo.mp4">
+  <a href="https://github.com/user-attachments/assets/b58c69c8-d4a2-44a7-8389-5a28aaacdc52">
     <img src="docs/preview.png" alt="Simple Web Media Player playing a local video with the playlist sidebar open" width="90%" />
   </a>
 </p>
