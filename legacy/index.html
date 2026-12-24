@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Simple Web Media Player</title>
+    <style>
+      :root {
+        --bg: #0b1020;
+        --card: #0f1724;
+        --accent: #4f46e5;
+        --muted: #94a3b8;
+        --glass: rgba(255, 255, 255, 0.03);
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+          Roboto, "Helvetica Neue", Arial;
+        background: linear-gradient(180deg, #071126 0%, #071523 60%);
+        color: #e6eef8;
+      }
+
+      @media only screen and (max-width: 1024px) {
+        body {
+          overflow: visible;
+        }
+      }
+      .app {
+        max-width: 1000px;
+        margin: 28px auto;
+        padding: 18px;
+        border-radius: 12px;
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.02),
+          rgba(255, 255, 255, 0.01)
+        );
+        box-shadow: 0 10px 30px rgba(2, 6, 23, 0.6);
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      h1 {
+        font-size: 18px;
+        margin: 0;
+      }
+      .controls {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .player-area {
+        display: grid;
+        grid-template-columns: 1fr 320px;
+        gap: 16px;
+        margin-top: 16px;
+      }
+      @media (max-width: 880px) {
+        .player-area {
+          grid-template-columns: 1fr;
+        }
+        .sidebar {
+          order: 2;
+        }
+      }
+
+      .video-card {
+        background: var(--card);
+        border-radius: 10px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .video-wrap {
+        position: relative;
+        background: var(--glass);
+        border-radius: 8px;
+        overflow: hidden;
+        aspect-ratio: 16/9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      video {
+        width: 100%;
+        height: 100%;
+        background: #000;
+        display: block;
+      }
+
+      .big-controls {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 8px;
+      }
+      .btn {
+        background: transparent;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        padding: 8px;
+        border-radius: 8px;
+        cursor: pointer;
+        color: var(--muted);
+      }
+      .btn.primary {
+        background: linear-gradient(90deg, var(--accent), #7c3aed);
+        border: none;
+        color: white;
+      }
+      .progress {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .seek {
+        flex: 1;
+        height: 8px;
+        background: rgba(255, 255, 255, 0.06);
+        border-radius: 8px;
+        position: relative;
+        cursor: pointer;
+      }
+      .seek > .fill {
+        position: absolute;
+        left: 0;
+        top: 0;
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--accent), #7c3aed);
+        border-radius: 8px;
+      }
+      .time {
+        font-size: 12px;
+        color: var(--muted);
+        min-width: 64px;
+        text-align: right;
+      }
+
+      .sidebar {
+        background: var(--card);
+        padding: 12px;
+        border-radius: 10px;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .dropzone {
+        border: 2px dashed rgba(255, 255, 255, 0.04);
+        padding: 12px;
+        border-radius: 8px;
+        text-align: center;
+        color: var(--muted);
+        cursor: pointer;
+      }
+      .playlist {
+        overflow: auto;
+        max-height: 380px;
+        padding: 6px;
+        border-radius: 6px;
+      }
+      .track {
+        padding: 8px;
+        border-radius: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+      }
+      .track:hover {
+        background: rgba(255, 255, 255, 0.02);
+      }
+      .track.active {
+        background: linear-gradient(
+          90deg,
+          rgba(79, 70, 229, 0.12),
+          rgba(124, 58, 237, 0.06)
+        );
+      }
+      .meta {
+        font-size: 13px;
+      }
+      .small {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 12px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      input[type="file"] {
+        display: none;
+      }
+      .icon {
+        opacity: 0.9;
+      }
+      /* tambahkan style ini di dalam tag style */
+      /* Custom scrollbar */
+      ::-webkit-scrollbar {
+        width: 8px;
+      }
+
+      ::-webkit-scrollbar-track {
+        background: rgba(2, 6, 23, 0.6);
+        /* background */
+      }
+
+      ::-webkit-scrollbar-thumb {
+        background: rgba(40, 47, 77, 0.6);
+        border-radius: 4px;
+        /* Scroolbarnya */
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="loadingOverlay"
+      style="
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.6);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        color: white;
+        font-size: 16px;
+      "
+    >
+      ⏳ Memuat video...
+    </div>
+
+    <div class="app">
+      <div class="header">
+        <h1>Simple Web Media Player — Local Video</h1>
+        <div class="controls">
+          <label class="btn" title="Open local files">
+            📂 Open
+            <input id="filePicker" type="file" accept="video/*" multiple />
+          </label>
+          <button id="fullscreenBtn" class="btn">⛶ Fullscreen</button>
+          <button id="clearPlaylist" class="btn">🧹 Clear</button>
+        </div>
+      </div>
+      <div class="player-area">
+        <div class="video-card">
+          <div class="video-wrap" id="dropzone">
+            <video id="video" poster="./logo 1.png" preload="metadata"></video>
+          </div>
+
+          <div class="big-controls">
+            <button id="playPause" class="btn primary">Play</button>
+            <div class="progress">
+              <div class="seek" id="seekBar">
+                <div class="fill" id="seekFill"></div>
+              </div>
+              <div class="time" id="time">00:00 / 00:00</div>
+            </div>
+            <div
+              style="
+                display: flex;
+                gap: 6px;
+                align-items: center;
+                margin-left: 8px;
+              "
+            >
+              <button id="muteBtn" class="btn">🔊</button>
+              <input
+                id="volume"
+                type="range"
+                min="0"
+                max="1"
+                step="0.01"
+                value="1"
+                style="width: 88px"
+              />
+              <button id="loopBtn" class="btn">🔁</button>
+              <select id="playbackRate" class="btn">
+                <option value="0.25">0.25x</option>
+                <option value="0.5">0.5x</option>
+                <option value="0.75">0.75x</option>
+                <option value="1" selected>1x (Normal)</option>
+                <option value="1.25">1.25x</option>
+                <option value="1.5">1.5x</option>
+                <option value="1.75">1.75x</option>
+                <option value="2">2x</option>
+                <option value="custom">Custom</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="small" style="padding: 6px 2px 0 2px">
+            Tips: drag & drop video file into the player, or click "Open". Use
+            Space to play/pause, ←/→ to seek 5s, F to toggle fullscreen.
+          </div>
+        </div>
+
+        <div class="sidebar">
+          <div class="dropzone" id="dropHint">
+            Drop videos here or click Open
+          </div>
+          <div>
+            <strong>Playlist</strong>
+            <div class="playlist" id="playlist"></div>
+          </div>
+          <div
+            style="
+              display: flex;
+              gap: 8px;
+              align-items: center;
+              justify-content: space-between;
+            "
+          >
+            <div class="small">
+              Auto-play next: <input id="autoNext" type="checkbox" checked />
+            </div>
+            <div class="small">
+              Keep loop: <input id="keepLoop" type="checkbox" />
+            </div>
+          </div>
+          <div class="small">File info: <span id="fileInfo">-</span></div>
+        </div>
+      </div>
+
+      <div class="footer">
+        <div>Built with HTML/CSS/JS • No server</div>
+        <div style="text-align: right">
+          <div id="version" class="small">v1.0</div>
+          <div id="TimeInfo" class="small">-</div>
+        </div>
+      </div>
+    </div>
+    <script>
+      // Basic elements
+      const video = document.getElementById("video");
+      const timeInfo = document.getElementById("TimeInfo");
+      const playPause = document.getElementById("playPause");
+      const seekBar = document.getElementById("seekBar");
+      const seekFill = document.getElementById("seekFill");
+      const timeEl = document.getElementById("time");
+      const volume = document.getElementById("volume");
+      const muteBtn = document.getElementById("muteBtn");
+      const loopBtn = document.getElementById("loopBtn");
+      const filePicker = document.getElementById("filePicker");
+      const playlistEl = document.getElementById("playlist");
+      const dropHint = document.getElementById("dropHint");
+      const dropzone = document.getElementById("dropzone");
+      const fullBtn = document.getElementById("fullscreenBtn");
+      const autoNext = document.getElementById("autoNext");
+      const keepLoop = document.getElementById("keepLoop");
+      const clearPlaylist = document.getElementById("clearPlaylist");
+      const fileInfo = document.getElementById("fileInfo");
+      const playbackRate = document.getElementById("playbackRate");
+      const loadingOverlay = document.getElementById("loadingOverlay");
+
+      function showVideoControls() {
+        if (video.src !== "") {
+          video.setAttribute("controls", "");
+        } else {
+          video.removeAttribute("controls");
+        }
+      }
+
+      function showLoading(text = "Loading...") {
+        loadingOverlay.textContent = text;
+        loadingOverlay.style.display = "flex";
+      }
+
+      function hideLoading() {
+        loadingOverlay.style.display = "none";
+      }
+
+      let playlist = [];
+      let currentIndex = -1;
+
+      // Helpers
+      async function getVideoDuration(file) {
+        return new Promise((resolve, reject) => {
+          const video = document.createElement("video");
+          video.preload = "metadata";
+
+          video.onloadedmetadata = () => {
+            URL.revokeObjectURL(video.src);
+            resolve(video.duration);
+          };
+
+          video.onerror = () => {
+            reject("Gagal membaca durasi video");
+          };
+
+          video.src = URL.createObjectURL(file);
+        });
+      }
+
+      function formatDuration(sec) {
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${m}:${s.toString().padStart(2, "0")}`;
+      }
+
+      function formatTime(sec) {
+        if (isNaN(sec) || sec === Infinity) return "00:00";
+        const s = Math.floor(sec % 60)
+          .toString()
+          .padStart(2, "0");
+        const m = Math.floor(sec / 60)
+          .toString()
+          .padStart(2, "0");
+        return m + ":" + s;
+      }
+
+      function updateTime() {
+        const cur = formatTime(video.currentTime);
+        const dur = formatTime(video.duration);
+        timeEl.textContent = `${cur} / ${dur}`;
+        const pct = (video.currentTime / Math.max(video.duration, 1)) * 100;
+        seekFill.style.width = pct + "%";
+      }
+
+      function jumpSection() {
+        return video.duration / 10;
+      }
+
+      function getDuration() {
+        const videoWaktu = {};
+
+        const duration = video.duration / 60;
+        videoWaktu.minute = Math.floor(duration);
+        videoWaktu.second = Math.floor((duration - videoWaktu.minute) * 60);
+
+        return videoWaktu;
+      }
+
+      // Play / Pause
+      playPause.addEventListener("click", () => {
+        if (video.src === "") return alert("Silahkan pilih video");
+        if (video.paused) video.play();
+        else video.pause();
+      });
+      video.addEventListener("play", () => (playPause.textContent = "Pause"));
+      video.addEventListener("pause", () => (playPause.textContent = "Play"));
+      video.addEventListener("timeupdate", updateTime);
+      video.addEventListener("loadedmetadata", () => {
+        updateTime();
+        fileInfo.textContent = `${Math.round(video.duration)}s • ${
+          currentIndex >= 0 ? playlist[currentIndex].name : "—"
+        }`;
+      });
+
+      // Seek bar interactions
+      let seeking = false;
+      function seekFromEvent(e) {
+        const rect = seekBar.getBoundingClientRect();
+        const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+        const pct = Math.max(0, Math.min(1, x / rect.width));
+        video.currentTime = pct * video.duration;
+        updateTime();
+      }
+      seekBar.addEventListener("click", (e) => seekFromEvent(e));
+
+      // Volume & mute
+      volume.addEventListener("input", () => {
+        video.volume = parseFloat(volume.value);
+        if (video.volume === 0) muteBtn.textContent = "🔈";
+        else muteBtn.textContent = "🔊";
+      });
+      muteBtn.addEventListener("click", () => {
+        muteAudio(muteBtn, video);
+      });
+
+      function muteAudio(buttonMute, VideoElement) {
+        const status = VideoElement.muted === true ? false : true;
+        VideoElement.muted = status;
+        buttonMute.textContent = VideoElement.muted ? "🔇" : "🔊";
+      }
+
+      // Loop
+      loopBtn.addEventListener("click", () => {
+        video.loop = !video.loop;
+        loopBtn.classList.toggle("primary", video.loop);
+      });
+
+      // Fullscreen
+      fullBtn.addEventListener("click", async () => {
+        if (!document.fullscreenElement) {
+          await video.requestFullscreen().catch(() => {});
+        } else {
+          await document.exitFullscreen().catch(() => {});
+        }
+      });
+
+      async function handleFiles(files) {
+        showLoading("Memuat video...");
+
+        const arr = Array.from(files).filter(
+          (f) =>
+            f.type.startsWith("video/") ||
+            f.name.match(/\.(mp4|webm|ogg|mkv)$/i)
+        );
+
+        const BATCH_SIZE = 5;
+
+        for (let i = 0; i < arr.length; i += BATCH_SIZE) {
+          const batch = arr.slice(i, i + BATCH_SIZE);
+
+          const results = await Promise.all(
+            batch.map(async (f) => {
+              const duration = await getVideoDuration(f);
+
+              return {
+                file: f,
+                name: f.name,
+                url: URL.createObjectURL(f),
+                duration: duration, // ✅ sekarang ada durasi
+              };
+            })
+          );
+
+          playlist.push(...results);
+
+          renderPlaylist();
+
+          await new Promise((r) => setTimeout(r, 0));
+        }
+
+        if (currentIndex === -1 && playlist.length > 0) {
+          loadIndex(0);
+        }
+
+        hideLoading();
+      }
+
+      filePicker.addEventListener("change", (e) => {
+        handleFiles(e.target.files);
+      });
+
+      // Allow drop anywhere on the page
+      ["dragenter", "dragover"].forEach((evt) => {
+        window.addEventListener(evt, (e) => {
+          e.preventDefault();
+        });
+      });
+
+      // Handle drop globally
+      window.addEventListener("drop", (e) => {
+        e.preventDefault();
+        if (e.dataTransfer && e.dataTransfer.files.length > 0) {
+          handleFiles(e.dataTransfer.files);
+        }
+      });
+
+      // Playlist render & interactions
+      function renderPlaylist() {
+        let classTime = 0;
+        playlistEl.innerHTML = "";
+        playlist.forEach((t, i) => {
+          const el = document.createElement("div");
+          el.className = "track" + (i === currentIndex ? " active" : "");
+          el.innerHTML = `<div style="display:flex;flex-direction:column"><div class='meta'>${
+            t.name
+          }</div>
+            <div style="display:flex;flex-direction:row;justify-content:space-between;margin-top:5px;">
+              <div class='small'>${
+                t.file.size
+                  ? Math.round((t.file.size / 1024 / 1024) * 10) / 10 + " MB"
+                  : "-"
+              }</div>
+                <div class='small'>${
+                  playlist[i].duration
+                    ? formatDuration(playlist[i].duration)
+                    : "-"
+                }</div>
+                  </div>
+                  </div><div style='display:flex;gap:8px;align-items:center'><button data-i="${i}" class='btn playbtn'>▶</button><button data-i="${i}" class='btn remove'>✖</button></div>`;
+          el.querySelector(".playbtn").addEventListener("click", () =>
+            loadIndex(i)
+          );
+          el.querySelector(".remove").addEventListener("click", () => {
+            removeIndex(i);
+          });
+          el.addEventListener("dblclick", () => loadIndex(i));
+          playlistEl.appendChild(el);
+          classTime += playlist[i].duration;
+        });
+
+        showVideoControls();
+
+        timeInfo.textContent = "Total Waktu : " + formatDuration(classTime);
+      }
+
+      function loadIndex(i) {
+        if (i < 0 || i >= playlist.length) return;
+        currentIndex = i;
+        const t = playlist[i];
+        video.src = t.url;
+        video.load();
+        video.play().catch(() => {});
+        renderPlaylist();
+      }
+
+      function removeIndex(i) {
+        if (i < 0 || i >= playlist.length) return;
+        const removed = playlist.splice(i, 1)[0];
+        try {
+          URL.revokeObjectURL(removed.url);
+        } catch (e) {}
+        if (i === currentIndex) {
+          if (playlist.length === 0) {
+            video.removeAttribute("src");
+            video.load();
+            currentIndex = -1;
+            renderPlaylist();
+          } else loadIndex(Math.max(0, i - 1));
+        } else if (i < currentIndex) currentIndex--;
+        renderPlaylist();
+      }
+
+      clearPlaylist.addEventListener("click", () => {
+        playlist.forEach((p) => {
+          try {
+            URL.revokeObjectURL(p.url);
+          } catch (e) {}
+        });
+        playlist = [];
+        currentIndex = -1;
+        video.removeAttribute("src");
+        video.load();
+        renderPlaylist();
+      });
+
+      // Auto-next when ended
+      video.addEventListener("ended", () => {
+        if (video.loop && keepLoop.checked) return; // keep loop when checked
+        if (autoNext.checked && currentIndex < playlist.length - 1) {
+          loadIndex(currentIndex + 1);
+        }
+      });
+
+      // =============================================
+      // Playback 2x ketika double long press oleh user
+      // let holdTimer;
+      // let lastClickTime = 0;
+      // let isDoubleHold = false;
+
+      // video.addEventListener("mousedown", (e) => {
+      //   const currentTime = new Date().getTime();
+      //   const clickInterval = currentTime - lastClickTime;
+      //   e.preventDefault();
+
+      //   // Deteksi jika ini adalah klik kedua dalam waktu singkat (< 300ms)
+      //   if (clickInterval < 300) {
+      //     holdTimer = setTimeout(() => {
+      //       speedPrompt(2);
+      //       playbackRate.value = "2";
+      //       // video.playbackRate = 2.0; // Aktifkan 2x speed
+      //       isDoubleHold = true;
+      //       console.log("Double Click Hold: Speed 2x");
+      //     }, 200); // Waktu minimal tahan
+      //   }
+
+      //   lastClickTime = currentTime;
+      // });
+
+      // video.addEventListener("mouseup", (e) => {
+      //   e.preventDefault();
+      //   clearTimeout(holdTimer);
+      //   if (isDoubleHold) {
+      //     speedPrompt(1);
+      //     playbackRate.value = "1";
+      //     // video.playbackRate = 1.0; // Kembalikan ke normal
+      //     isDoubleHold = false;
+      //   }
+      // });
+
+      // // Pastikan timer berhenti jika mouse keluar dari area video
+      // video.addEventListener("mouseleave", (e) => {
+      //   e.preventDefault();
+      //   clearTimeout(holdTimer);
+      //   if (isDoubleHold) {
+      //     speedPrompt(1);
+      //     playbackRate.value = "1";
+      //     // video.playbackRate = 1.0;
+      //     isDoubleHold = false;
+      //   }
+      // });
+
+      // Keyboard shortcuts
+      document.addEventListener("keydown", (e) => {
+        if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")
+          return;
+
+        // Open file
+        if (e.shiftKey && e.code === "Digit0") {
+          e.preventDefault();
+          speedPrompt();
+        }
+        // Set Playback to 1x
+        if (e.shiftKey && e.code === "Digit1") {
+          e.preventDefault();
+          speedPrompt(1);
+          playbackRate.value = "1";
+        }
+        // Set Playback to 2x
+        if (e.shiftKey && e.code === "Digit2") {
+          e.preventDefault();
+          speedPrompt(2);
+          playbackRate.value = "2";
+        }
+        // Set Playback to 3x
+        if (e.shiftKey && e.code === "Digit3") {
+          e.preventDefault();
+          speedPrompt(3);
+          playbackRate.value = "3";
+        }
+        // Set Playback to costum speed
+        if (e.ctrlKey && e.code === "KeyO") {
+          e.preventDefault();
+          filePicker.click();
+        }
+        // Delete playlist
+        if (e.ctrlKey && e.code === "KeyD") {
+          e.preventDefault();
+          if (playlist.length === 0) return alert("Playlist is already empty.");
+          const deleteStatus = confirm("Are you sure to clear the playlist?");
+          if (deleteStatus) {
+            clearPlaylist.click();
+            fileInfo.textContent = "-";
+          }
+        }
+        // Enter full mode
+        if (e.ctrlKey && e.code === "KeyF") {
+          e.preventDefault();
+          fullBtn.click();
+        }
+        // Increase volume
+        if (e.code === "ArrowUp") {
+          e.preventDefault();
+          video.volume = Math.min(1, video.volume + 0.05);
+          volume.value = video.volume;
+        }
+        // decrease volume
+        if (e.code === "ArrowDown") {
+          e.preventDefault();
+          video.volume = Math.max(0, video.volume - 0.05);
+          volume.value = video.volume;
+        }
+        // backward video 5 second
+        if (e.code === "ArrowLeft") {
+          e.preventDefault();
+          video.currentTime = Math.max(0, video.currentTime - 5);
+        }
+        // forward video 5 second
+        if (e.code === "ArrowRight") {
+          e.preventDefault();
+          video.currentTime = Math.min(
+            video.duration || 0,
+            video.currentTime + 5
+          );
+        }
+        // backward video 10 second
+        if (e.code === "KeyJ") {
+          e.preventDefault();
+          video.currentTime = Math.max(0, video.currentTime - 10);
+        }
+        // pause video
+        if (e.code === "KeyK") {
+          e.preventDefault();
+          video.paused ? video.play() : video.pause();
+        }
+        // forward video 10 second
+        if (e.code === "KeyL") {
+          e.preventDefault();
+          video.currentTime = Math.min(
+            video.duration || 0,
+            video.currentTime + 10
+          );
+        }
+        // Mute audio
+        if (e.code === "KeyM") {
+          e.preventDefault();
+          muteAudio(muteBtn, video);
+        }
+
+        // Next Video
+        if (e.shiftKey && e.code === "KeyN") {
+          if (currentIndex < playlist.length - 1) {
+            loadIndex(currentIndex + 1);
+          }
+        }
+
+        // Previous Video
+        if (e.shiftKey && e.code === "KeyP") {
+          if (currentIndex <= playlist.length - 1) {
+            loadIndex(currentIndex - 1);
+          }
+        }
+
+        // Shortcur 0 - 9
+        const digitShortCut = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+        digitShortCut.forEach((number) => {
+          if (e.code == `Digit${number}` && !e.shiftKey) {
+            video.currentTime = jumpSection() * number;
+          }
+        });
+
+        // Alert saat reload halaman
+        window.addEventListener("beforeunload", (event) => {
+          if (video.src) {
+            event.preventDefault();
+            event.returnValue = "Semua video tidak akan di simpan ke memori ?";
+          }
+        });
+      });
+
+      function speedPrompt(value) {
+        let playbackSpeed = value;
+        if (playbackSpeed === undefined) {
+          playbackSpeed = parseFloat(
+            prompt("Masukkan playback speed (contoh: 1.3)")
+          );
+        }
+        if (!isNaN(playbackSpeed) && playbackSpeed > 0) {
+          video.playbackRate = playbackSpeed;
+        }
+      }
+
+      playbackRate.addEventListener("change", () => {
+        if (playbackRate.value === "custom") {
+          speedPrompt();
+        } else {
+          video.playbackRate = parseFloat(playbackRate.value);
+        }
+      });
+
+      // Small UX: click on dropHint to open file input
+      dropHint.addEventListener("click", () => filePicker.click());
+
+      // Simple persistence (names only) using localStorage — optional
+      window.addEventListener("beforeunload", () => {
+        try {
+          const small = playlist.map((p) => ({
+            name: p.name,
+            size: p.file.size,
+          }));
+          localStorage.setItem("simplePlayerPlaylist", JSON.stringify(small));
+        } catch (e) {}
+      });
+
+      // On load: focus play button for quick keyboard use
+      window.addEventListener("load", () => playPause.focus());
+
+      // Accessibility: update active track highlight when metadata loads
+      video.addEventListener("loadeddata", () => renderPlaylist());
+
+      // Resize observer to keep aspect friendly (optional)
+      new ResizeObserver(() => updateTime()).observe(video);
+    </script>
+  </body>
+</html>
