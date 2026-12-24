@@ -317,6 +317,26 @@
   animation: notice-in 220ms ease-out both;
 }
 
+.shortcuts-dialog::backdrop {
+  background: color-mix(in srgb, var(--color-void) 82%, transparent);
+  backdrop-filter: blur(4px);
+}
+
+.shortcuts-dialog[open] {
+  animation: dialog-in 180ms ease-out both;
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

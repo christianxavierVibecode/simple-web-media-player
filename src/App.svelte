@@ -6,6 +6,7 @@
   import FilmStripIcon from 'phosphor-svelte/lib/FilmStripIcon';
   import FolderOpenIcon from 'phosphor-svelte/lib/FolderOpenIcon';
   import InfoIcon from 'phosphor-svelte/lib/InfoIcon';
+  import KeyboardIcon from 'phosphor-svelte/lib/KeyboardIcon';
   import ListBulletsIcon from 'phosphor-svelte/lib/ListBulletsIcon';
   import PauseIcon from 'phosphor-svelte/lib/PauseIcon';
   import PlayIcon from 'phosphor-svelte/lib/PlayIcon';
@@ -37,10 +38,26 @@
     '2',
   ];
 
+  const SHORTCUTS = [
+    { keys: ['Space', 'K'], action: 'Play / pause' },
+    { keys: ['←', '→'], action: 'Mundur / maju 5 detik' },
+    { keys: ['J', 'L'], action: 'Mundur / maju 10 detik' },
+    { keys: ['↑', '↓'], action: 'Volume +/− 0.05' },
+    { keys: ['M'], action: 'Mute / unmute' },
+    { keys: ['0–9'], action: 'Lompat ke 0%–90% durasi' },
+    { keys: ['Shift+0'], action: 'Prompt playback speed custom' },
+    { keys: ['Shift+1', 'Shift+2', 'Shift+3'], action: 'Speed 1x / 2x / 3x' },
+    { keys: ['Shift+N', 'Shift+P'], action: 'Video berikutnya / sebelumnya' },
+    { keys: ['F', 'Ctrl+F'], separator: 'atau', action: 'Toggle fullscreen' },
+    { keys: ['Ctrl+O'], action: 'Buka file video' },
+    { keys: ['Ctrl+D'], action: 'Kosongkan playlist (dengan konfirmasi)' },
+  ];
+
   let nextId = 0;
 
   let videoEl = $state(null);
   let filePickerEl = $state(null);
+  let shortcutsDialogEl = $state(null);
 
   let playlist = $state([]);
   let currentIndex = $state(-1);
@@ -123,6 +140,24 @@
 
   function openPicker() {
     filePickerEl?.click();
+  }
+
+  function openShortcuts() {
+    if (!shortcutsDialogEl || shortcutsDialogEl.open) return;
+    shortcutsDialogEl.showModal();
+  }
+
+  function closeShortcuts() {
+    if (shortcutsDialogEl?.open) shortcutsDialogEl.close();
+  }
+
+  function toggleShortcuts() {
+    if (shortcutsDialogEl?.open) closeShortcuts();
+    else openShortcuts();
+  }
+
+  function handleDialogClick(event) {
+    if (event.target === shortcutsDialogEl) closeShortcuts();
   }
 
   function waitForMetadata(element, timeoutMs = 8000) {
@@ -522,7 +557,17 @@
   }
 
   function handleKeydown(event) {
+    if (
+      event.ctrlKey &&
+      (event.code === 'Slash' || event.code === 'NumpadDivide')
+    ) {
+      event.preventDefault();
+      toggleShortcuts();
+      return;
+    }
+
     if (isFormTarget(event.target)) return;
+    if (shortcutsDialogEl?.open) return;
 
     if (event.shiftKey && event.code === 'Digit0') {
       event.preventDefault();
@@ -750,6 +795,21 @@
             aria-hidden="true"
           />
           <span>Clear</span>
+        </button>
+        <button
+          type="button"
+          class="btn-ghost group"
+          title="Daftar shortcut (Ctrl+/)"
+          aria-haspopup="dialog"
+          aria-keyshortcuts="Control+/"
+          onclick={openShortcuts}
+        >
+          <KeyboardIcon
+            size={18}
+            class="text-iris-glow transition-colors group-hover:text-obsidian group-focus-visible:text-obsidian"
+            aria-hidden="true"
+          />
+          <span>Shortcuts</span>
         </button>
       </nav>
     </header>
@@ -1147,4 +1207,102 @@
       </div>
     </footer>
   </div>
+
+  <dialog
+    bind:this={shortcutsDialogEl}
+    class="shortcuts-dialog m-auto w-[min(680px,calc(100vw-2rem))] max-h-[min(720px,calc(100dvh-2rem))] overflow-hidden rounded-3xl border border-twilight/70 bg-graphite p-0 text-carbon-vellum shadow-[0_24px_60px_rgba(0,0,0,0.6)]"
+    aria-labelledby="shortcuts-title"
+    onclick={handleDialogClick}
+  >
+    <div
+      class="max-h-[min(720px,calc(100dvh-2rem))] overflow-y-auto p-5 sm:p-6"
+    >
+      <div class="flex items-start justify-between gap-4">
+        <div class="min-w-0">
+          <p class="eyebrow">Keyboard shortcuts</p>
+          <h2
+            id="shortcuts-title"
+            class="mt-2 text-heading-sm font-normal leading-heading-sm tracking-heading-sm text-carbon-vellum"
+          >
+            Shortcut pemutar
+          </h2>
+        </div>
+        <button
+          type="button"
+          class="icon-btn shrink-0"
+          aria-label="Tutup daftar shortcut"
+          title="Tutup (Esc)"
+          onclick={closeShortcuts}
+        >
+          <XIcon size={18} aria-hidden="true" />
+        </button>
+      </div>
+
+      <div
+        class="mt-5 overflow-x-auto rounded-lg border border-charcoal/80 bg-void/40"
+      >
+        <table class="w-full border-collapse text-left">
+          <caption class="sr-only">
+            Daftar shortcut keyboard pemutar video
+          </caption>
+          <thead>
+            <tr class="border-b border-charcoal/80">
+              <th
+                scope="col"
+                class="w-[44%] px-4 py-3 text-caption leading-caption tracking-caption font-medium text-ash sm:w-[42%]"
+              >
+                Tombol
+              </th>
+              <th
+                scope="col"
+                class="px-4 py-3 text-caption leading-caption tracking-caption font-medium text-ash"
+              >
+                Aksi
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each SHORTCUTS as shortcut (shortcut.action)}
+              <tr class="border-b border-charcoal/60 last:border-b-0">
+                <td class="px-4 py-3 align-top">
+                  <span class="flex flex-wrap items-center gap-1.5">
+                    {#each shortcut.keys as key, i}
+                      {#if i > 0}
+                        <span class="text-caption leading-caption text-ash">
+                          {shortcut.separator ?? '/'}
+                        </span>
+                      {/if}
+                      <kbd
+                        class="inline-flex min-h-7 items-center whitespace-nowrap rounded-full border border-carbon-vellum/20 bg-void px-2.5 py-0.5 font-framegothic text-caption leading-caption tracking-caption text-carbon-vellum"
+                      >
+                        {key}
+                      </kbd>
+                    {/each}
+                  </span>
+                </td>
+                <td
+                  class="px-4 py-3 align-top text-body-sm leading-body-sm text-ash"
+                >
+                  {shortcut.action}
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+
+      <p
+        class="mt-4 text-caption leading-caption tracking-caption text-ash"
+      >
+        Tekan <kbd
+          class="rounded-full border border-carbon-vellum/20 bg-void px-2 py-0.5 text-carbon-vellum"
+        >Esc</kbd
+        > atau klik di luar panel untuk menutup. Tekan
+        <kbd
+          class="rounded-full border border-carbon-vellum/20 bg-void px-2 py-0.5 text-carbon-vellum"
+        >Ctrl + /</kbd
+        > untuk membuka atau menutup daftar ini.
+      </p>
+    </div>
+  </dialog>
 </div>
